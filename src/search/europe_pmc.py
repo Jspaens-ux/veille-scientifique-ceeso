@@ -77,6 +77,7 @@ def search(days: int = 7) -> list[dict]:
                     "abstract": item.get("abstractText", ""),
                     "pub_types": pub_types if isinstance(pub_types, list) else [pub_types],
                     "source": "europe_pmc",
+                    "is_open_access": item.get("isOpenAccess", "N") == "Y",
                     "url": (
                         f"https://doi.org/{item['doi']}"
                         if item.get("doi")

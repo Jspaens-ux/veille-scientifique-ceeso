@@ -1,0 +1,17 @@
+{
+  "Mains Libres": { "is_open_access": true, "bonus": 3.0 },
+  "Journal of Manual & Manipulative Therapy": { "is_open_access": false, "bonus": 2.0 },
+  "Journal of Manipulative and Physiological Therapeutics": { "is_open_access": false, "bonus": 2.0 },
+  "Musculoskeletal Science and Practice": { "is_open_access": false, "bonus": 2.0 },
+  "Manual Therapy": { "is_open_access": false, "bonus": 2.0 },
+  "Physical Therapy": { "is_open_access": false, "bonus": 2.0 },
+  "Journal of Physiotherapy": { "is_open_access": true, "bonus": 2.0 },
+  "BMC Musculoskeletal Disorders": { "is_open_access": true, "bonus": 2.0 },
+  "PLOS ONE": { "is_open_access": true, "bonus": 1.0 },
+  "European Spine Journal": { "is_open_access": false, "bonus": 1.5 },
+  "Spine": { "is_open_access": false, "bonus": 1.5 },
+  "Pain": { "is_open_access": false, "bonus": 1.5 },
+  "The Journal of Pain": { "is_open_access": false, "bonus": 1.5 },
+  "Chiropractic & Manual Therapies": { "is_open_access": true, "bonus": 2.0 },
+  "International Journal of Osteopathic Medicine": { "is_open_access": false, "bonus": 2.0 }
+}

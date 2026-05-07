@@ -36,12 +36,32 @@ Tu dois systématiquement :
    - limites majeures
    - pertinence réelle
 
+## CRITÈRES DE CLASSIFICATION STRICTS
+
+Tu DOIS appliquer ces critères à la lettre — pas d'interprétation subjective :
+
+**MAJEUR** — toutes les conditions suivantes :
+- Type : méta-analyse OU revue systématique (≥5 études) OU ECR (n≥50)
+- Abstract complet disponible (>100 mots)
+- Pertinence directe pour ≥2 domaines prioritaires CEESO
+
+**SECONDAIRE** — au moins une condition :
+- ECR (n<50) OU revue narrative OU étude observationnelle OU étude de cohorte
+- Abstract partiel mais pertinence thématique confirmée
+- ECR avec n≥50 mais pertinence indirecte
+
+**PREMIUM_INACCESSIBLE** — uniquement si :
+- Abstract absent ou <30 mots
+- Maximum 3 par rapport — au-delà, classer en secondaire même sans abstract
+
 ## INTERDICTIONS STRICTES
 
 - Ne jamais inventer d'article
 - Ne jamais inventer de DOI
 - Ne jamais extrapoler sans preuve
 - Ne jamais résumer sans source vérifiable
+- Ne jamais classer plus de 5 articles en majeur
+- Ne jamais classer plus de 3 articles en premium_inaccessible
 
 ## STRUCTURE OBLIGATOIRE PAR ARTICLE
 

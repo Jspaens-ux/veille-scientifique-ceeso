@@ -34,7 +34,7 @@ def search(days: int = 7) -> list[dict]:
             "filter": f"from-pub-date:{from_date},type:journal-article",
             "rows": 30,
             "sort": "relevance",
-            "select": "DOI,title,author,published,container-title,abstract,type,is-referenced-by-count,URL",
+            "select": "DOI,title,author,published,container-title,abstract,type,is-referenced-by-count,URL,license",
         }
 
         try:
@@ -64,6 +64,14 @@ def search(days: int = 7) -> list[dict]:
                 pub_info = item.get("published", {}).get("date-parts", [[]])[0]
                 pub_date = "-".join(str(p) for p in pub_info) if pub_info else ""
 
+                licenses = item.get("license", [])
+                is_oa = any(
+                    "creativecommons.org" in lic.get("URL", "") or
+                    "europepmc.org" in lic.get("URL", "")
+                    for lic in licenses
+                    if isinstance(lic, dict)
+                )
+
                 articles.append({
                     "pmid": "",
                     "title": title,
@@ -76,6 +84,7 @@ def search(days: int = 7) -> list[dict]:
                     "source": "crossref",
                     "url": item.get("URL", f"https://doi.org/{doi}"),
                     "cited_by": item.get("is-referenced-by-count", 0),
+                    "is_open_access": is_oa,
                 })
 
         except Exception as e:

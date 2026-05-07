@@ -75,28 +75,33 @@ def _fetch_summaries(pmids: list[str], api_key: Optional[str]) -> list[dict]:
         articles = []
         for pmid in pmids:
             item = result.get(pmid)
-            if not item or not isinstance(item, dict) or "error" in item:
+            if not item or not isinstance(item, dict):
                 continue
-            authors = [a.get("name", "") for a in item.get("authors", [])[:3]]
-            articles.append({
-                "pmid": pmid,
-                "title": item.get("title", ""),
-                "authors": authors,
-                "journal": item.get("fulljournalname", item.get("source", "")),
-                "pub_date": item.get("pubdate", ""),
-                "doi": next(
-                    (
-                        aid.get("value", "")
-                        for aid in item.get("articleids", [])
-                        if aid.get("idtype") == "doi"
-                    ),
+            try:
+                if "error" in item:
+                    continue
+                article_ids = item.get("articleids", [])
+                doi = next(
+                    (aid.get("value", "") for aid in article_ids if aid.get("idtype") == "doi"),
                     "",
-                ),
-                "abstract": "",
-                "pub_types": [pt.get("value", "") for pt in item.get("pubtype", [])],
-                "source": "pubmed",
-                "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-            })
+                )
+                has_pmc = any(aid.get("idtype") == "pmc" for aid in article_ids)
+                authors = [a.get("name", "") for a in item.get("authors", [])[:3]]
+                articles.append({
+                    "pmid": pmid,
+                    "title": item.get("title", ""),
+                    "authors": authors,
+                    "journal": item.get("fulljournalname", item.get("source", "")),
+                    "pub_date": item.get("pubdate", ""),
+                    "doi": doi,
+                    "abstract": "",
+                    "pub_types": [pt.get("value", "") for pt in item.get("pubtype", [])],
+                    "source": "pubmed",
+                    "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+                    "is_open_access": has_pmc,
+                })
+            except (AttributeError, TypeError):
+                continue
         return articles
     except Exception as e:
         logger.error(f"PubMed fetch summaries error: {e}")
