@@ -1,0 +1,117 @@
+"""
+Script principal — newsletter mensuelle.
+Exécuté le dernier vendredi du mois via GitHub Actions.
+Flow :
+  1. Charger les articles analysés du mois (depuis le cache JSON)
+  2. Envoyer un message Telegram avec la liste des articles
+  3. Attendre la sélection de l'utilisateur (max 24h)
+  4. Générer la newsletter HTML
+  5. Envoyer par email
+"""
+import sys
+import json
+import os
+from pathlib import Path
+from datetime import datetime
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).parent.parent / ".env")
+
+from src.analysis.claude_analysis import generate_newsletter
+from src.delivery.gmail import send_email
+from src.delivery.telegram import (
+    send_message,
+    send_newsletter_prompt,
+    wait_for_reply,
+    parse_article_selection,
+)
+from src.utils.logger import get_logger
+
+logger = get_logger("newsletter")
+
+CACHE_PATH = Path("cache/monthly_articles.json")
+
+
+def load_monthly_articles() -> list[dict]:
+    if not CACHE_PATH.exists():
+        logger.error(f"Cache introuvable : {CACHE_PATH}")
+        return []
+    data = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+    logger.info(f"Chargé {len(data)} articles depuis le cache mensuel")
+    return data
+
+
+def build_article_list_message(articles: list[dict]) -> str:
+    lines = ["*Articles disponibles ce mois-ci :*\n"]
+    for i, art in enumerate(articles[:20], 1):
+        titre = art.get("titre", art.get("title", "Sans titre"))[:80]
+        statut = art.get("statut", "")
+        emoji = "🔵" if statut == "majeur" else "⚪️"
+        lines.append(f"{emoji} *{i}.* {titre}")
+    lines.append("\nRéponds avec les numéros (ex: 1, 3, 5) ou *tous*")
+    return "\n".join(lines)
+
+
+def main():
+    logger.info("=== Démarrage de la newsletter mensuelle ===")
+
+    # 1. Charger les articles du mois
+    articles = load_monthly_articles()
+    if not articles:
+        logger.error("Aucun article disponible pour la newsletter. Arrêt.")
+        return
+
+    # 2. Envoyer la liste sur Telegram
+    logger.info("Étape 1/4 : Envoi de la liste Telegram")
+    list_msg = build_article_list_message(articles)
+    send_message(list_msg)
+    send_newsletter_prompt()
+
+    # 3. Attendre la réponse (24h max)
+    logger.info("Étape 2/4 : Attente de la sélection utilisateur (max 24h)")
+    reply = wait_for_reply(timeout_seconds=86400)
+
+    if reply:
+        indices = parse_article_selection(reply, len(articles))
+        selected = [articles[i - 1] for i in indices if 0 < i <= len(articles)]
+        logger.info(f"Utilisateur a sélectionné {len(selected)} articles : {indices}")
+    else:
+        # Timeout — on prend automatiquement les 10 meilleurs
+        logger.warning("Timeout Telegram — sélection automatique des 10 premiers articles")
+        selected = articles[:10]
+        send_message(
+            "⏰ Pas de réponse reçue. La newsletter sera générée automatiquement avec les 10 premiers articles."
+        )
+
+    if not selected:
+        logger.error("Aucun article sélectionné. Arrêt.")
+        return
+
+    # 4. Générer la newsletter
+    logger.info("Étape 3/4 : Génération de la newsletter")
+    month_label = datetime.now().strftime("%B %Y")
+    html_newsletter = generate_newsletter(selected, month_label)
+
+    if not html_newsletter:
+        logger.error("Échec de la génération de la newsletter. Arrêt.")
+        return
+
+    # 5. Envoyer par email
+    logger.info("Étape 4/4 : Envoi de la newsletter par email")
+    subject = f"Newsletter scientifique CEESO — {month_label}"
+    email_ok = send_email(subject=subject, html_body=html_newsletter)
+
+    if email_ok:
+        logger.info("Newsletter envoyée avec succès")
+        send_message(f"✅ Newsletter *{month_label}* envoyée par email.")
+    else:
+        logger.error("Échec de l'envoi de la newsletter")
+        send_message("❌ Erreur lors de l'envoi de la newsletter. Vérifiez les logs.")
+
+    logger.info("=== Newsletter mensuelle terminée ===")
+
+
+if __name__ == "__main__":
+    main()

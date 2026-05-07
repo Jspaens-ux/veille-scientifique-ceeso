@@ -1,0 +1,82 @@
+name: Newsletter Mensuelle CEESO
+
+on:
+  schedule:
+    # Chaque vendredi à 8h30 UTC — la logique Python vérifie si c'est le dernier vendredi
+    - cron: "30 8 * * 5"
+  workflow_dispatch:
+
+jobs:
+  check-last-friday:
+    runs-on: ubuntu-latest
+    outputs:
+      is_last_friday: ${{ steps.check.outputs.result }}
+    steps:
+      - name: Vérifier si c'est le dernier vendredi du mois
+        id: check
+        run: |
+          python3 -c "
+          from datetime import datetime, timedelta
+          today = datetime.now()
+          next_friday = today + timedelta(days=7)
+          is_last = next_friday.month != today.month
+          print(f'result={str(is_last).lower()}')
+          " >> $GITHUB_OUTPUT
+
+  newsletter:
+    needs: check-last-friday
+    if: needs.check-last-friday.outputs.is_last_friday == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout du dépôt
+        uses: actions/checkout@v4
+
+      - name: Configuration Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Installation des dépendances
+        run: pip install -r requirements.txt
+
+      - name: Restaurer le cache mensuel
+        uses: actions/cache@v4
+        with:
+          path: cache/
+          key: monthly-cache-
+          restore-keys: |
+            monthly-cache-
+
+      - name: Restaurer le token Gmail
+        run: |
+          mkdir -p config
+          echo '${{ secrets.GMAIL_TOKEN_JSON }}' > config/gmail_token.json
+
+      - name: Exécution de la newsletter mensuelle
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
+          GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/run_newsletter.py
+
+      - name: Réinitialiser le cache mensuel pour le mois suivant
+        run: python scripts/save_monthly_cache.py reset
+
+      - name: Sauvegarder le cache vide
+        uses: actions/cache@v4
+        with:
+          path: cache/
+          key: monthly-cache-${{ github.run_id }}
+
+      - name: Upload des logs en artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-newsletter-${{ github.run_id }}
+          path: logs/
+          retention-days: 30

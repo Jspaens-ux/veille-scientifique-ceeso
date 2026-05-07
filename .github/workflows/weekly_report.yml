@@ -1,0 +1,63 @@
+name: Veille Scientifique Hebdomadaire
+
+on:
+  schedule:
+    # Chaque vendredi à 8h00 UTC (= 9h Paris hiver, 10h Paris été)
+    - cron: "0 8 * * 5"
+  workflow_dispatch: # Permet de lancer manuellement depuis GitHub
+
+jobs:
+  veille-hebdomadaire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout du dépôt
+        uses: actions/checkout@v4
+
+      - name: Configuration Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Installation des dépendances
+        run: pip install -r requirements.txt
+
+      - name: Restaurer le cache mensuel
+        uses: actions/cache@v4
+        with:
+          path: cache/
+          key: monthly-cache-${{ github.run_id }}
+          restore-keys: |
+            monthly-cache-
+
+      - name: Restaurer le token Gmail
+        run: |
+          mkdir -p config
+          echo '${{ secrets.GMAIL_TOKEN_JSON }}' > config/gmail_token.json
+
+      - name: Exécution de la veille hebdomadaire
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
+          GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+          CROSSREF_EMAIL: ${{ secrets.CROSSREF_EMAIL }}
+        run: python scripts/run_weekly.py
+
+      - name: Sauvegarder le cache mensuel mis à jour
+        uses: actions/cache@v4
+        with:
+          path: cache/
+          key: monthly-cache-${{ github.run_id }}
+
+      - name: Upload des logs en artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-hebdo-${{ github.run_id }}
+          path: logs/
+          retention-days: 14
