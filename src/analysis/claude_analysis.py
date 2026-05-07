@@ -31,13 +31,10 @@ def _build_articles_block(articles: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def analyse_articles(articles: list[dict]) -> list[dict]:
-    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
-    system_prompt = _load_prompt("system_prompt.md")
-    articles_block = _build_articles_block(articles)
-
+def _analyse_batch(client, system_prompt: str, batch: list[dict]) -> list[dict]:
+    articles_block = _build_articles_block(batch)
     user_message = (
-        f"Voici {len(articles)} articles scientifiques à analyser.\n\n"
+        f"Voici {len(batch)} articles scientifiques à analyser.\n\n"
         f"{articles_block}\n\n"
         "Pour chaque article, produis une analyse au format JSON comme défini dans tes instructions. "
         "Réponds avec un tableau JSON uniquement, sans texte avant ou après. "
@@ -46,35 +43,45 @@ def analyse_articles(articles: list[dict]) -> list[dict]:
         "Limite-toi aux articles fournis, n'en invente aucun."
     )
 
-    logger.info(f"Sending {len(articles)} articles to Claude for analysis")
+    response = client.messages.create(
+        model="claude-sonnet-4-6",
+        max_tokens=8000,
+        system=system_prompt,
+        messages=[{"role": "user", "content": user_message}],
+    )
 
-    try:
-        response = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=8000,
-            system=system_prompt,
-            messages=[{"role": "user", "content": user_message}],
-        )
-
-        raw = response.content[0].text.strip()
-
-        # Extraire le JSON même si Claude ajoute du texte autour
-        start = raw.find("[")
-        end = raw.rfind("]") + 1
-        if start == -1 or end == 0:
-            logger.error("Claude response does not contain a JSON array")
-            return []
-
-        analysed = json.loads(raw[start:end])
-        logger.info(f"Claude analysed {len(analysed)} articles successfully")
-        return analysed
-
-    except json.JSONDecodeError as e:
-        logger.error(f"JSON parse error from Claude response: {e}")
+    raw = response.content[0].text.strip()
+    start = raw.find("[")
+    end = raw.rfind("]") + 1
+    if start == -1 or end == 0:
+        logger.error("Claude response does not contain a JSON array")
         return []
-    except Exception as e:
-        logger.error(f"Claude analysis error: {e}")
-        return []
+
+    return json.loads(raw[start:end])
+
+
+def analyse_articles(articles: list[dict], batch_size: int = 10) -> list[dict]:
+    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    system_prompt = _load_prompt("system_prompt.md")
+
+    logger.info(f"Sending {len(articles)} articles to Claude in batches of {batch_size}")
+
+    all_results: list[dict] = []
+    batches = [articles[i:i + batch_size] for i in range(0, len(articles), batch_size)]
+
+    for i, batch in enumerate(batches):
+        logger.info(f"Processing batch {i + 1}/{len(batches)} ({len(batch)} articles)")
+        try:
+            results = _analyse_batch(client, system_prompt, batch)
+            all_results.extend(results)
+            logger.info(f"Batch {i + 1} OK — {len(results)} articles analysed")
+        except json.JSONDecodeError as e:
+            logger.error(f"JSON parse error on batch {i + 1}: {e}")
+        except Exception as e:
+            logger.error(f"Claude analysis error on batch {i + 1}: {e}")
+
+    logger.info(f"Claude analysed {len(all_results)} articles total")
+    return all_results
 
 
 def generate_weekly_report(analysed_articles: list[dict], week_label: str) -> str:

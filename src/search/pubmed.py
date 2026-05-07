@@ -75,7 +75,7 @@ def _fetch_summaries(pmids: list[str], api_key: Optional[str]) -> list[dict]:
         articles = []
         for pmid in pmids:
             item = result.get(pmid)
-            if not item or "error" in item:
+            if not item or not isinstance(item, dict) or "error" in item:
                 continue
             authors = [a.get("name", "") for a in item.get("authors", [])[:3]]
             articles.append({
