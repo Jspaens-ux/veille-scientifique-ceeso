@@ -84,6 +84,16 @@ def analyse_articles(articles: list[dict], batch_size: int = 10) -> list[dict]:
     return all_results
 
 
+def _generate_section(client, system_prompt: str, prompt: str) -> str:
+    response = client.messages.create(
+        model="claude-sonnet-4-6",
+        max_tokens=16000,
+        system=system_prompt,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return response.content[0].text
+
+
 def generate_weekly_report(analysed_articles: list[dict], week_label: str) -> str:
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     system_prompt = _load_prompt("system_prompt.md")
@@ -93,25 +103,53 @@ def generate_weekly_report(analysed_articles: list[dict], week_label: str) -> st
     secondaires = [a for a in analysed_articles if a.get("statut") == "secondaire"][:10]
     premium = [a for a in analysed_articles if a.get("statut") == "premium_inaccessible"][:3]
 
-    content = (
-        f"{report_prompt}\n\n"
-        f"Semaine du {week_label}\n\n"
-        f"ARTICLES MAJEURS ({len(majeurs)}) :\n{json.dumps(majeurs, ensure_ascii=False, indent=2)}\n\n"
-        f"ARTICLES SECONDAIRES ({len(secondaires)}) :\n{json.dumps(secondaires, ensure_ascii=False, indent=2)}\n\n"
-        f"ARTICLES PREMIUM INACCESSIBLES ({len(premium)}) :\n{json.dumps(premium, ensure_ascii=False, indent=2)}\n\n"
-        "Génère maintenant le rapport HTML complet."
-    )
-
-    logger.info("Generating weekly HTML report with Claude")
+    logger.info(f"Generating report: {len(majeurs)} majeurs, {len(secondaires)} secondaires, {len(premium)} premium")
 
     try:
-        response = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=8000,
-            system=system_prompt,
-            messages=[{"role": "user", "content": content}],
+        # Section 1 : en-tête + articles majeurs
+        prompt_majeurs = (
+            f"{report_prompt}\n\n"
+            f"Semaine du {week_label}\n"
+            f"Statistiques : {len(majeurs)} majeurs · {len(secondaires)} secondaires · {len(premium)} premium\n\n"
+            f"ARTICLES MAJEURS ({len(majeurs)}) :\n{json.dumps(majeurs, ensure_ascii=False, indent=2)}\n\n"
+            "Génère l'en-tête HTML du rapport (balises <html>, <head>, styles CSS intégrés) "
+            "et la section complète des articles majeurs. "
+            "Termine par une balise <!-- SUITE --> sans fermer le HTML."
         )
-        return response.content[0].text
+        logger.info("Generating section 1/3 (header + majeurs)")
+        part1 = _generate_section(client, system_prompt, prompt_majeurs)
+
+        # Section 2 : articles secondaires
+        prompt_secondaires = (
+            f"Semaine du {week_label} — Suite du rapport hebdomadaire\n\n"
+            f"ARTICLES SECONDAIRES ({len(secondaires)}) :\n{json.dumps(secondaires, ensure_ascii=False, indent=2)}\n\n"
+            "Génère uniquement la section HTML des articles secondaires (pas d'en-tête, pas de fermeture). "
+            "Termine par une balise <!-- SUITE -->."
+        )
+        logger.info("Generating section 2/3 (secondaires)")
+        part2 = _generate_section(client, system_prompt, prompt_secondaires)
+
+        # Section 3 : premium + conclusion
+        prompt_conclusion = (
+            f"Semaine du {week_label} — Fin du rapport hebdomadaire\n\n"
+            f"ARTICLES PREMIUM INACCESSIBLES ({len(premium)}) :\n{json.dumps(premium, ensure_ascii=False, indent=2)}\n\n"
+            "Génère la section 'À Surveiller (accès limité)', la conclusion éditoriale de la semaine, "
+            "et ferme proprement le HTML (</body></html>)."
+        )
+        logger.info("Generating section 3/3 (premium + conclusion)")
+        part3 = _generate_section(client, system_prompt, prompt_conclusion)
+
+        # Assembler en nettoyant les marqueurs intermédiaires
+        full_report = (
+            part1.replace("<!-- SUITE -->", "")
+            + "\n"
+            + part2.replace("<!-- SUITE -->", "")
+            + "\n"
+            + part3
+        )
+        logger.info("Weekly HTML report generated successfully")
+        return full_report
+
     except Exception as e:
         logger.error(f"Weekly report generation error: {e}")
         return ""
