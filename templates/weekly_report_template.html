@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Veille Scientifique CEESO — {{WEEK_LABEL}}</title>
+
 <style>
   body { font-family: Georgia, 'Times New Roman', serif; background: #f5f5f0; margin: 0; padding: 0; color: #1a1a1a; }
   .wrapper { max-width: 720px; margin: 0 auto; background: #ffffff; }
@@ -104,7 +105,7 @@
     <ul>
       <li>⭐ Articles Majeurs ({{COUNT_MAJEURS}}) — Niveaux de preuve 1a–2b, impact clinique fort</li>
       <li>📋 Articles Secondaires ({{COUNT_SECONDAIRES}}) — Pertinents, preuves intermédiaires</li>
-      <li>🔍 À Lire — Articles Suggérés ({{COUNT_PREMIUM}})</li>
+      <li>🔍 À Lire — Articles Suggérés ({{COUNT_SUGGERES}})</li>
       <li>📝 Conclusion de la semaine</li>
     </ul>
   </div>
@@ -134,9 +135,9 @@
     <div class="section-header">
       <span class="section-icon">🔍</span>
       <h2 class="section-title">À Lire — Articles Suggérés</h2>
-      <span class="section-count">{{COUNT_PREMIUM}}</span>
+      <span class="section-count">{{COUNT_SUGGERES}}</span>
     </div>
-    {{ARTICLES_PREMIUM}}
+    {{ARTICLES_SUGGERES}}
   </div>
 
   <!-- CONCLUSION ÉDITORIALE -->

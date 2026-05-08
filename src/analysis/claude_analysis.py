@@ -38,8 +38,8 @@ def _analyse_batch(client, system_prompt: str, batch: list[dict]) -> list[dict]:
         f"{articles_block}\n\n"
         "Pour chaque article, produis une analyse au format JSON comme défini dans tes instructions. "
         "Réponds avec un tableau JSON uniquement, sans texte avant ou après. "
-        "Classe chaque article comme 'majeur', 'secondaire', ou 'premium_inaccessible' "
-        "(premium_inaccessible si l'abstract est absent et que l'accès semble limité). "
+        "Classe chaque article comme 'majeur', 'secondaire', ou 'suggere' "
+        "('suggere' si l'abstract est absent ou très court et que l'accès semble limité). "
         "Limite-toi aux articles fournis, n'en invente aucun."
     )
 

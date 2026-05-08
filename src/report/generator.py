@@ -61,17 +61,27 @@ def _render_article(art: dict, index: int) -> str:
     </div>"""
 
 
-def _render_premium(art: dict, index: int) -> str:
+def _render_suggere(art: dict, index: int) -> str:
+    lien = art.get("lien") or art.get("url") or "#"
+    forces = "".join(f"<li>{f}</li>" for f in (art.get("forces") or []))
     return f"""
-    <div class="article-card premium">
+    <div class="article-card suggere">
       <div class="article-header">
         <span class="article-number">{index}</span>
-        <span class="badge" style="background:#888">Accès limité</span>
+        <span class="badge" style="background:#b06820">À lire</span>
+        <span class="study-type">{art.get("type_etude", "")}</span>
       </div>
       <div class="journal-name">{art.get("journal", "")}</div>
-      <h3 class="article-title">{art.get("titre") or art.get("title", "")}</h3>
+      <h3 class="article-title">
+        <a href="{lien}" target="_blank">{art.get("titre") or art.get("title", "")}</a>
+      </h3>
       <p class="resume">{art.get("resume", "")}</p>
-      <p class="premium-note"><em>Accès complet non disponible — abstract seul analysé.</em></p>
+      {"<div class='forces' style='margin-top:12px'><h4>⬆ Pourquoi le lire</h4><ul>" + forces + "</ul></div>" if forces else ""}
+      <div class="clinique">
+        <h4>🩺 Application clinique</h4>
+        <p>{art.get("application_clinique", "")}</p>
+      </div>
+      <p class="suggere-note">Accès complet non disponible — analyse basée sur l'abstract.</p>
     </div>"""
 
 
@@ -82,16 +92,24 @@ def build_report(
 ) -> str:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
-    majeurs = [a for a in analysed_articles if a.get("statut") == "majeur"][:5]
-    secondaires = [a for a in analysed_articles if a.get("statut") == "secondaire"][:10]
-    premium = [a for a in analysed_articles if a.get("statut") == "premium_inaccessible"][:3]
+    majeurs = [a for a in analysed_articles if a.get("statut") == "majeur"][:3]
+    secondaires = [a for a in analysed_articles if a.get("statut") == "secondaire"][:3]
+    suggeres = [a for a in analysed_articles if a.get("statut") in ("suggere", "premium_inaccessible")][:3]
 
-    total = len(majeurs) + len(secondaires) + len(premium)
-    logger.info(f"Building report: {len(majeurs)} majeurs, {len(secondaires)} secondaires, {len(premium)} premium")
+    # Compléter si une catégorie est vide
+    if len(majeurs) < 3:
+        extra = [a for a in analysed_articles if a.get("statut") == "secondaire" and a not in secondaires]
+        majeurs += extra[:3 - len(majeurs)]
+    if len(secondaires) < 3:
+        extra = [a for a in analysed_articles if a not in majeurs and a not in secondaires and a not in suggeres]
+        secondaires += extra[:3 - len(secondaires)]
+
+    total = len(majeurs) + len(secondaires) + len(suggeres)
+    logger.info(f"Building 3+3+3 report: {len(majeurs)} majeurs, {len(secondaires)} secondaires, {len(suggeres)} suggérés")
 
     majeurs_html = "".join(_render_article(a, i + 1) for i, a in enumerate(majeurs))
     secondaires_html = "".join(_render_article(a, i + 1) for i, a in enumerate(secondaires))
-    premium_html = "".join(_render_premium(a, i + 1) for i, a in enumerate(premium))
+    suggeres_html = "".join(_render_suggere(a, i + 1) for i, a in enumerate(suggeres))
 
     return (
         template
@@ -99,9 +117,9 @@ def build_report(
         .replace("{{TOTAL_ARTICLES}}", str(total))
         .replace("{{COUNT_MAJEURS}}", str(len(majeurs)))
         .replace("{{COUNT_SECONDAIRES}}", str(len(secondaires)))
-        .replace("{{COUNT_PREMIUM}}", str(len(premium)))
+        .replace("{{COUNT_SUGGERES}}", str(len(suggeres)))
         .replace("{{ARTICLES_MAJEURS}}", majeurs_html)
         .replace("{{ARTICLES_SECONDAIRES}}", secondaires_html)
-        .replace("{{ARTICLES_PREMIUM}}", premium_html)
+        .replace("{{ARTICLES_SUGGERES}}", suggeres_html)
         .replace("{{CONCLUSION}}", conclusion)
     )

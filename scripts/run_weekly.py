@@ -77,7 +77,7 @@ def main():
     subject = f"Veille scientifique CEESO — Semaine du {week_label}"
     email_ok = send_email(subject=subject, html_body=html_report)
 
-    article_count = len([a for a in analysed if a.get("statut") != "premium_inaccessible"])
+    article_count = len([a for a in analysed if a.get("statut") != "suggere"])
     telegram_ok = send_weekly_notification(article_count, week_label)
 
     if email_ok:
