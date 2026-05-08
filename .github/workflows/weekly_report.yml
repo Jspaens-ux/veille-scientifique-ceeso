@@ -2,8 +2,8 @@ name: Veille Scientifique Hebdomadaire
 
 on:
   schedule:
-    # Chaque vendredi à 8h00 UTC (= 9h Paris hiver, 10h Paris été)
-    - cron: "0 8 * * 5"
+    # 8h Paris été (CEST UTC+2) = 6h UTC / 8h Paris hiver (CET UTC+1) = 7h UTC
+    - cron: "0 6 * * 5"
   workflow_dispatch: # Permet de lancer manuellement depuis GitHub
 
 jobs:

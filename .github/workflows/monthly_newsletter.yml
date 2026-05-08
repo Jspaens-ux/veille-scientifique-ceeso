@@ -2,8 +2,8 @@ name: Newsletter Mensuelle CEESO
 
 on:
   schedule:
-    # Chaque vendredi à 8h30 UTC — la logique Python vérifie si c'est le dernier vendredi
-    - cron: "30 8 * * 5"
+    # 8h30 Paris été = 6h30 UTC / 8h30 Paris hiver = 7h30 UTC
+    - cron: "30 6 * * 5"
   workflow_dispatch:
 
 jobs:
