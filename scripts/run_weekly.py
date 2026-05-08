@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent / ".env")
 
 from src.search import pubmed, europe_pmc, crossref
+from src.search.fulltext import enrich_with_fulltext
 from src.filter.filter import filter_and_rank
 from src.analysis.claude_analysis import analyse_articles, generate_editorial_conclusion
 from src.report.generator import build_report
@@ -41,6 +42,10 @@ def main():
     # 2. Filtrage et ranking
     logger.info("Étape 2/5 : Filtrage et classement")
     filtered = filter_and_rank(raw_articles, max_results=25)
+
+    # 2b. Enrichissement texte complet
+    logger.info("Étape 2b : Enrichissement avec le texte complet")
+    filtered = enrich_with_fulltext(filtered)
     logger.info(f"Articles retenus après filtrage : {len(filtered)}")
 
     if not filtered:
