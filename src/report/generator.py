@@ -96,13 +96,34 @@ def build_report(
     secondaires = [a for a in analysed_articles if a.get("statut") == "secondaire"][:3]
     suggeres = [a for a in analysed_articles if a.get("statut") in ("suggere", "premium_inaccessible")][:3]
 
-    # Compléter si une catégorie est vide
+    # ── Fallback cascade pour garantir le minimum 3+3+3 ──────────────────────
+    # Passe 1 : compléter les majeurs avec les meilleurs secondaires non encore pris
     if len(majeurs) < 3:
-        extra = [a for a in analysed_articles if a.get("statut") == "secondaire" and a not in secondaires]
-        majeurs += extra[:3 - len(majeurs)]
+        pool = [a for a in analysed_articles if a.get("statut") == "secondaire" and a not in secondaires]
+        majeurs += pool[:3 - len(majeurs)]
+
+    # Passe 2 : compléter les secondaires avec tout ce qui reste hors des 2 autres listes
     if len(secondaires) < 3:
-        extra = [a for a in analysed_articles if a not in majeurs and a not in secondaires and a not in suggeres]
-        secondaires += extra[:3 - len(secondaires)]
+        pool = [a for a in analysed_articles if a not in majeurs and a not in secondaires and a not in suggeres]
+        secondaires += pool[:3 - len(secondaires)]
+
+    # Passe 3 : compléter les suggérés avec tout ce qui reste
+    if len(suggeres) < 3:
+        pool = [a for a in analysed_articles if a not in majeurs and a not in secondaires and a not in suggeres]
+        suggeres += pool[:3 - len(suggeres)]
+
+    # Passe 4 : si toujours pas assez de majeurs (ex. tous les articles sont secondaires),
+    # promouvoir depuis secondaires même si ça les enlève de cette liste
+    if len(majeurs) < 3 and secondaires:
+        needed = 3 - len(majeurs)
+        promoted = secondaires[:needed]
+        majeurs += promoted
+        secondaires = [a for a in secondaires if a not in promoted]
+        # Recompléter secondaires depuis les suggérés
+        if len(secondaires) < 3 and suggeres:
+            fill = suggeres[:3 - len(secondaires)]
+            secondaires += fill
+            suggeres = [a for a in suggeres if a not in fill]
 
     total = len(majeurs) + len(secondaires) + len(suggeres)
     logger.info(f"Building 3+3+3 report: {len(majeurs)} majeurs, {len(secondaires)} secondaires, {len(suggeres)} suggérés")

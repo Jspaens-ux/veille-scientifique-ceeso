@@ -42,13 +42,13 @@ jobs:
       - name: Installation des dépendances
         run: pip install -r requirements.txt
 
-      - name: Restaurer le cache mensuel
+      - name: Restaurer le cache (articles mensuels + historique)
         uses: actions/cache@v4
         with:
           path: cache/
-          key: monthly-cache-
+          key: ceeso-cache-newsletter-${{ github.run_id }}
           restore-keys: |
-            monthly-cache-
+            ceeso-cache-
 
       - name: Restaurer le token Gmail
         run: |
@@ -67,11 +67,11 @@ jobs:
       - name: Réinitialiser le cache mensuel pour le mois suivant
         run: python scripts/save_monthly_cache.py reset
 
-      - name: Sauvegarder le cache vide
+      - name: Sauvegarder le cache après reset mensuel
         uses: actions/cache@v4
         with:
           path: cache/
-          key: monthly-cache-${{ github.run_id }}
+          key: ceeso-cache-newsletter-${{ github.run_id }}
 
       - name: Upload des logs en artefact
         if: always()
