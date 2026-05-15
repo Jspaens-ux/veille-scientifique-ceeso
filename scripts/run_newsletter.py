@@ -69,9 +69,13 @@ def main():
     send_message(list_msg)
     send_newsletter_prompt()
 
-    # 3. Attendre la réponse (24h max)
-    logger.info("Étape 2/4 : Attente de la sélection utilisateur (max 24h)")
-    reply = wait_for_reply(timeout_seconds=86400)
+    # 3. Attendre la réponse (5h max — aligné sur le timeout GitHub Actions de 330 min)
+    logger.info("Étape 2/4 : Attente de la sélection utilisateur (max 5h)")
+    send_message(
+        "⏳ Tu as *5 heures* pour répondre.\n"
+        "Sans réponse, les 10 meilleurs articles du mois seront sélectionnés automatiquement."
+    )
+    reply = wait_for_reply(timeout_seconds=18000)
 
     if reply:
         indices = parse_article_selection(reply, len(articles))

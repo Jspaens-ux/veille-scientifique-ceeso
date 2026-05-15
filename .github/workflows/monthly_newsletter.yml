@@ -27,7 +27,7 @@ jobs:
     needs: check-last-friday
     if: needs.check-last-friday.outputs.is_last_friday == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
 
     steps:
       - name: Checkout du dépôt
