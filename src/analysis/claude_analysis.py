@@ -31,6 +31,27 @@ def _build_articles_block(articles: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def _repair_truncated_json(raw: str) -> list[dict]:
+    """
+    Tente de récupérer les objets JSON complets si la réponse est tronquée.
+    Cherche le dernier '}' valide et ferme le tableau.
+    """
+    start = raw.find("[")
+    if start == -1:
+        return []
+    # Chercher la dernière accolade fermante complète
+    last_close = raw.rfind("}")
+    if last_close == -1:
+        return []
+    candidate = raw[start:last_close + 1] + "]"
+    try:
+        result = json.loads(candidate)
+        logger.warning(f"Partial JSON recovered: {len(result)} articles from truncated response")
+        return result
+    except json.JSONDecodeError:
+        return []
+
+
 def _analyse_batch(client, system_prompt: str, batch: list[dict]) -> list[dict]:
     articles_block = _build_articles_block(batch)
     user_message = (
@@ -45,7 +66,7 @@ def _analyse_batch(client, system_prompt: str, batch: list[dict]) -> list[dict]:
 
     response = client.messages.create(
         model="claude-sonnet-4-6",
-        max_tokens=8000,
+        max_tokens=8192,
         system=system_prompt,
         messages=[{"role": "user", "content": user_message}],
     )
@@ -53,14 +74,19 @@ def _analyse_batch(client, system_prompt: str, batch: list[dict]) -> list[dict]:
     raw = response.content[0].text.strip()
     start = raw.find("[")
     end = raw.rfind("]") + 1
+
     if start == -1 or end == 0:
-        logger.error("Claude response does not contain a JSON array")
-        return []
+        logger.error("Claude response does not contain a JSON array — attempting repair")
+        return _repair_truncated_json(raw)
 
-    return json.loads(raw[start:end])
+    try:
+        return json.loads(raw[start:end])
+    except json.JSONDecodeError as e:
+        logger.warning(f"JSON parse error: {e} — attempting partial recovery")
+        return _repair_truncated_json(raw[start:])
 
 
-def analyse_articles(articles: list[dict], batch_size: int = 10) -> list[dict]:
+def analyse_articles(articles: list[dict], batch_size: int = 5) -> list[dict]:
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     system_prompt = _load_prompt("system_prompt.md")
 
