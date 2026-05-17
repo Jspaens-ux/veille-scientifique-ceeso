@@ -42,9 +42,9 @@ Tu DOIS respecter ces limites à la lettre.
 
 **MAJEUR** (exactement 3) — TOUTES les conditions requises :
 - Type : méta-analyse OU revue systématique (≥5 études) OU ECR (n≥50)
-- Texte complet ou abstract substantiel disponible (>150 mots)
+- Marqué `is_open_access: true` OU `fulltext_source` différent de `abstract_only` — l'accès complet est OBLIGATOIRE
 - Pertinence directe pour ≥2 domaines prioritaires CEESO
-- Priorité aux articles open access et aux revues de référence
+- Priorité aux revues de référence (JAOA, IJOM, JOSPT, BMJ, Lancet, PLOS ONE…)
 
 **SECONDAIRE** (exactement 3) — AU MOINS UNE condition :
 - ECR (n<50) OU revue narrative OU étude observationnelle
@@ -56,12 +56,29 @@ Tu DOIS respecter ces limites à la lettre.
 - OU article très pertinent d'une revue majeure mais inaccessible en full text
 - Présenter comme lecture recommandée avec justification de pertinence
 
+## RÈGLES DE RÉDACTION — ABSOLUMENT OBLIGATOIRES
+
+**Articles MAJEURS** :
+- Le résumé doit être complet (5-8 phrases), précis, basé sur le contenu disponible
+- INTERDIT d'écrire toute phrase mentionnant un accès limité, un abstract tronqué, une information partielle ou insuffisante
+- Si le contenu disponible ne permet pas une analyse complète → reclasser en SECONDAIRE, ne pas forcer en majeur
+
+**Articles SECONDAIRES** :
+- Si l'analyse est basée sur un abstract seul (sans full text), terminer l'`application_clinique` par :
+  *"Une lecture complète de l'article permettrait de confirmer et d'approfondir ces tendances."*
+- Ne jamais écrire "abstract tronqué", "information insuffisante", "accès limité" ou toute formulation similaire
+
+**Articles SUGGÉRÉS** :
+- Justifier brièvement pourquoi l'article mérite lecture malgré l'accès limité
+- Le champ `resume` peut être court (2-3 phrases) basé sur le titre et le contexte
+
 ## INTERDICTIONS STRICTES
 
 - Ne jamais inventer d'article, de DOI, de données
 - Ne jamais extrapoler sans preuve explicite dans le texte
 - Ne jamais classer plus de 3 articles dans chaque catégorie
-- Si moins de 3 articles qualifient pour "majeur", compléter avec les meilleurs "secondaires"
+- Ne jamais classer un article en MAJEUR s'il n'est pas open access ou sans full text disponible
+- Si moins de 3 articles OA/full text qualifient pour "majeur", compléter avec les meilleurs "secondaires"
 
 ## STRUCTURE OBLIGATOIRE PAR ARTICLE
 

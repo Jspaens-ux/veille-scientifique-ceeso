@@ -24,6 +24,8 @@ def _build_articles_block(articles: list[dict]) -> str:
         lines.append(f"DOI: {art.get('doi', '')}")
         lines.append(f"URL: {art.get('url', '')}")
         lines.append(f"Types: {', '.join(art.get('pub_types', []))}")
+        lines.append(f"is_open_access: {art.get('is_open_access', False)}")
+        lines.append(f"fulltext_source: {art.get('fulltext_source', 'abstract_only')}")
         abstract = art.get("abstract", "")
         if abstract:
             lines.append(f"Abstract: {abstract[:1500]}")

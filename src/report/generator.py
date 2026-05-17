@@ -92,7 +92,12 @@ def build_report(
 ) -> str:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
-    majeurs = [a for a in analysed_articles if a.get("statut") == "majeur"][:3]
+    # Parmi les majeurs, prioriser ceux avec accès complet ou OA
+    majeurs_raw = [a for a in analysed_articles if a.get("statut") == "majeur"]
+    majeurs_oa = [a for a in majeurs_raw if a.get("is_open_access") or a.get("_has_fulltext")]
+    majeurs_other = [a for a in majeurs_raw if a not in majeurs_oa]
+    majeurs = (majeurs_oa + majeurs_other)[:3]
+
     secondaires = [a for a in analysed_articles if a.get("statut") == "secondaire"][:3]
     suggeres = [a for a in analysed_articles if a.get("statut") in ("suggere", "premium_inaccessible")][:3]
 
