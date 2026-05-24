@@ -1,10 +1,7 @@
 name: Newsletter Mensuelle CEESO
 
 on:
-  schedule:
-    # 8h30 Paris été = 6h30 UTC / 8h30 Paris hiver = 7h30 UTC
-    - cron: "30 6 * * 5"
-  workflow_dispatch:
+  workflow_dispatch: # Déclenché par cron-job.org chaque vendredi à 8h30 Paris
 
 jobs:
   check-last-friday:
