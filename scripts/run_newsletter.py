@@ -125,9 +125,13 @@ def main():
     if email_ok:
         logger.info("Newsletter envoyée avec succès")
         send_message(f"✅ Newsletter *{month_label}* envoyée par email.")
+        # Réinitialiser le cache UNIQUEMENT après envoi réussi
+        from scripts.save_monthly_cache import reset_monthly_cache
+        reset_monthly_cache()
+        logger.info("Cache mensuel réinitialisé pour le mois prochain")
     else:
-        logger.error("Échec de l'envoi de la newsletter")
-        send_message("❌ Erreur lors de l'envoi de la newsletter. Vérifiez les logs.")
+        logger.error("Échec de l'envoi de la newsletter — cache mensuel conservé pour retry")
+        send_message("❌ Erreur lors de l'envoi de la newsletter. Le cache est conservé — relance le workflow pour réessayer.")
 
     logger.info("=== Newsletter mensuelle terminée ===")
 
