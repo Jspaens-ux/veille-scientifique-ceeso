@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent / ".env")
 
-from src.analysis.claude_analysis import generate_newsletter
+from src.report.newsletter_generator import generate_newsletter
 from src.delivery.gmail import send_email
 from src.delivery.telegram import (
     send_message,
