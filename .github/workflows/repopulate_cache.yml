@@ -1,0 +1,51 @@
+name: Repopuler Cache Mensuel (urgence)
+
+on:
+  workflow_dispatch: # Manuel uniquement
+
+jobs:
+  repopulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Installation des dépendances
+        run: pip install -r requirements.txt
+
+      - name: Restaurer le cache existant
+        uses: actions/cache@v4
+        with:
+          path: cache/
+          key: ceeso-cache-repop-${{ github.run_id }}
+          restore-keys: |
+            ceeso-cache-
+
+      - name: Repopuler le cache mensuel (30 jours)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+          CROSSREF_EMAIL: ${{ secrets.CROSSREF_EMAIL }}
+        run: python scripts/repopulate_cache.py
+
+      - name: Sauvegarder le cache
+        uses: actions/cache@v4
+        with:
+          path: cache/
+          key: ceeso-cache-repop-${{ github.run_id }}
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-repop-${{ github.run_id }}
+          path: logs/
+          retention-days: 7
