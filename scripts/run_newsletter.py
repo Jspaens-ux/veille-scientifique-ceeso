@@ -72,9 +72,24 @@ def main():
     # 3. Attendre la réponse (5h max — aligné sur le timeout GitHub Actions de 330 min)
     logger.info("Étape 2/4 : Attente de la sélection utilisateur (max 5h)")
     send_message(
-        "⏳ Tu as *5 heures* pour répondre.\n"
-        "Sans réponse, les 10 meilleurs articles du mois seront sélectionnés automatiquement."
+        "⏳ Tu as *5 heures* pour répondre à ce message.\n"
+        "Réponds directement ici avec les numéros des articles (ex: `1, 3, 5`) ou *tous*.\n"
+        "Sans réponse avant 13h30, les 10 meilleurs articles seront sélectionnés automatiquement."
     )
+
+    # Rappel à 2h30 si pas encore de réponse
+    import threading
+    def send_reminder():
+        import time
+        time.sleep(9000)  # 2h30
+        send_message(
+            "⏰ *Rappel newsletter CEESO*\n\n"
+            "Tu as encore *2h30* pour sélectionner les articles du mois.\n"
+            "Réponds avec les numéros (ex: `1, 3, 5`) ou *tous*."
+        )
+    reminder_thread = threading.Thread(target=send_reminder, daemon=True)
+    reminder_thread.start()
+
     reply = wait_for_reply(timeout_seconds=18000)
 
     if reply:
