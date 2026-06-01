@@ -2,6 +2,15 @@ name: Newsletter Mensuelle CEESO
 
 on:
   workflow_dispatch: # Déclenché par cron-job.org chaque vendredi à 8h30 Paris
+    inputs:
+      force:
+        description: "Forcer l'envoi même si ce n'est pas le dernier vendredi du mois"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 jobs:
   check-last-friday:
@@ -13,11 +22,15 @@ jobs:
         id: check
         run: |
           python3 -c "
-          from datetime import datetime, timedelta
-          today = datetime.now()
-          next_friday = today + timedelta(days=7)
-          is_last = next_friday.month != today.month
-          print(f'result={str(is_last).lower()}')
+          force = '${{ github.event.inputs.force }}' == 'true'
+          if force:
+              print('result=true')
+          else:
+              from datetime import datetime, timedelta
+              today = datetime.now()
+              next_friday = today + timedelta(days=7)
+              is_last = next_friday.month != today.month
+              print(f'result={str(is_last).lower()}')
           " >> $GITHUB_OUTPUT
 
   newsletter:
