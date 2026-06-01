@@ -22,10 +22,10 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Restaurer le cache existant
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: cache/
-          key: ceeso-cache-repop-${{ github.run_id }}
+          key: ceeso-cache-monthly-latest
           restore-keys: |
             ceeso-cache-
 
@@ -37,10 +37,10 @@ jobs:
         run: python scripts/repopulate_cache.py
 
       - name: Sauvegarder le cache
-        uses: actions/cache@v4
+        uses: actions/cache/save@v4
         with:
           path: cache/
-          key: ceeso-cache-repop-${{ github.run_id }}
+          key: ceeso-cache-monthly-latest-${{ github.run_id }}
 
       - name: Upload logs
         if: always()

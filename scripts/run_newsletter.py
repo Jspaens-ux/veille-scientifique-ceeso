@@ -59,6 +59,11 @@ def main():
     articles = load_monthly_articles()
     if not articles:
         logger.error("Aucun article disponible pour la newsletter. Arrêt.")
+        send_message(
+            "❌ *Newsletter CEESO — Erreur*\n\n"
+            "Le cache mensuel est vide. Aucun article disponible.\n\n"
+            "👉 Lance d'abord le workflow *'Repopuler Cache Mensuel'* sur GitHub Actions, puis relance la newsletter."
+        )
         return
 
     # 2. Envoyer la liste sur Telegram

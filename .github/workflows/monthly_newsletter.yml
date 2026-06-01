@@ -40,11 +40,12 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Restaurer le cache (articles mensuels + historique)
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: cache/
-          key: ceeso-cache-newsletter-${{ github.run_id }}
+          key: ceeso-cache-monthly-latest-${{ github.run_id }}
           restore-keys: |
+            ceeso-cache-monthly-latest
             ceeso-cache-
 
       - name: Restaurer le token Gmail
@@ -62,10 +63,11 @@ jobs:
         run: python scripts/run_newsletter.py
 
       - name: Sauvegarder le cache après newsletter
-        uses: actions/cache@v4
+        if: always()
+        uses: actions/cache/save@v4
         with:
           path: cache/
-          key: ceeso-cache-newsletter-${{ github.run_id }}
+          key: ceeso-cache-monthly-latest-${{ github.run_id }}
 
       - name: Upload des logs en artefact
         if: always()
