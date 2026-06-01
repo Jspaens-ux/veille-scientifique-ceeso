@@ -19,20 +19,21 @@ Tu transformes une sélection d'articles en newsletter professionnelle mensuelle
 - Les mois, dates et unités de mesure : en français uniquement
 - Pas un seul mot en anglais dans le JSON final
 
-## CONTRAINTES DE LONGUEUR (CRITIQUE)
+## CONTRAINTES DE LONGUEUR
 
-Tu dois produire un JSON **compact** pour éviter toute troncature :
-- `edito` : 3 phrases maximum (environ 60 mots)
-- `conclusion_edito` : 2 phrases maximum (environ 30 mots)
-- `synthese` : 3 lignes maximum par article (environ 50 mots)
-- `a_retenir` : exactement 2 points, 10 mots max chacun
-- `application` : 2 lignes maximum (environ 30 mots)
-- `resume_court` (en bref) : 1-2 lignes maximum (environ 25 mots)
+Pour éviter toute troncature, respecte ces limites :
+- `edito` : 3-4 phrases (environ 80 mots)
+- `conclusion_edito` : 2 phrases (environ 30 mots)
+- `synthese` : 4-6 lignes par article (environ 80-100 mots) — détaillée et informative
+- `a_retenir` : 2-3 points, chacun formulé en une phrase complète et informative (pas juste des mots-clés)
+- `application` : 2-3 lignes concrètes (environ 40 mots)
+- `resume_court` (en bref) : 2-3 lignes (environ 35 mots)
+- `conclusion` : 4-6 phrases de synthèse du numéro (environ 100-120 mots)
 
 ## ÉDITO
 
 L'édito doit :
-- Contextualiser les grandes tendances du mois (3 phrases)
+- Contextualiser les grandes tendances du mois (3-4 phrases)
 - Être dynamique et pédagogique, pas institutionnel
 - Terminer sur une note d'enthousiasme scientifique
 
@@ -42,6 +43,15 @@ Court paragraphe de 2 phrases qui :
 - Synthétise l'essentiel des apports de ce mois
 - Donne de l'élan pour la pratique ou l'apprentissage
 - NE répète pas ce qui est dans l'édito
+
+## CONCLUSION DU NUMÉRO (champ conclusion)
+
+Section finale en HTML (balises `<p>`) de 4-6 phrases qui :
+- Tisse les liens entre les différents articles et thèmes du mois
+- Met en perspective les apports pour la pratique clinique et l'enseignement
+- Invite le lecteur à approfondir, questionner, et revenir aux sources
+- Donne une tonalité enthousiaste et engagée sans être promotionnelle
+- NE répète pas les résultats individuels des articles — synthétise l'ensemble
 
 ## APPLICATION PRATIQUE (champ application de chaque article)
 
@@ -64,17 +74,17 @@ Réponds UNIQUEMENT avec ce JSON, sans texte avant ou après :
 
 ```json
 {
-  "newsletter_titre": "Titre accrocheur (ex: Mai 2026 — Les avancées en thérapie manuelle)",
-  "edito": "<p>Texte édito 3 phrases max en HTML (balises <p> uniquement)</p>",
+  "newsletter_titre": "Titre accrocheur (ex: Juin 2026 — Douleur, alliance thérapeutique et preuves)",
+  "edito": "<p>Texte édito 3-4 phrases en HTML.</p>",
   "conclusion_edito": "2 phrases de conclusion dynamique. Sans balise HTML.",
   "articles": [
     {
       "titre": "Titre article",
       "journal": "Nom du journal",
       "lien": "URL ou DOI",
-      "synthese": "Synthèse accessible 3 lignes max",
-      "a_retenir": ["Point clé 1 (10 mots max)", "Point clé 2 (10 mots max)"],
-      "application": "Ce que ça change en pratique clinique, 2 lignes max"
+      "synthese": "Synthèse détaillée et informative en 4-6 lignes",
+      "a_retenir": ["Phrase complète et informative sur le point 1", "Phrase complète et informative sur le point 2", "Point 3 optionnel"],
+      "application": "Application concrète pour le praticien en 2-3 lignes"
     }
   ],
   "en_bref": [
@@ -82,9 +92,10 @@ Réponds UNIQUEMENT avec ce JSON, sans texte avant ou après :
       "titre": "Titre court",
       "journal": "Journal",
       "lien": "URL",
-      "resume_court": "1-2 lignes"
+      "resume_court": "2-3 lignes"
     }
-  ]
+  ],
+  "conclusion": "<p>Conclusion du numéro : 4-6 phrases tissant les liens entre les thèmes du mois.</p>"
 }
 ```
 

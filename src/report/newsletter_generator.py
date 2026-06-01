@@ -85,21 +85,19 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
     user_message = (
         f"Mois : {month_label}\n\n"
         f"Articles sélectionnés ({len(selected_articles)}) :\n\n{articles_block}\n\n"
-        "Génère le contenu de la newsletter en JSON UNIQUEMENT.\n"
-        "CONTRAINTE CRITIQUE : respecte les limites de longueur du prompt système.\n"
-        "Réponds avec ce JSON exact (sans texte avant ou après) :\n"
+        "Génère le contenu de la newsletter en JSON UNIQUEMENT (sans texte avant ou après) :\n"
         "{\n"
         '  "newsletter_titre": "Titre accrocheur pour ce mois en français",\n'
-        '  "edito": "<p>3 phrases max de contexte du mois.</p>",\n'
-        '  "conclusion_edito": "2 phrases max de conclusion dynamique. Sans balise HTML.",\n'
+        '  "edito": "<p>3-4 phrases de contexte du mois en HTML.</p>",\n'
+        '  "conclusion_edito": "2 phrases de conclusion dynamique. Sans balise HTML.",\n'
         '  "articles": [\n'
         '    {\n'
         '      "titre": "Titre article",\n'
         '      "journal": "Nom du journal",\n'
         '      "lien": "URL ou DOI",\n'
-        '      "synthese": "Synthèse accessible 3 lignes max",\n'
-        '      "a_retenir": ["Point clé 1 (10 mots max)", "Point clé 2 (10 mots max)"],\n'
-        '      "application": "Ce que ça change pour le praticien en 2 lignes max"\n'
+        '      "synthese": "Synthèse accessible et détaillée en 4-6 lignes",\n'
+        '      "a_retenir": ["Point clé 1 complet et informatif", "Point clé 2 complet et informatif", "Point clé 3 optionnel"],\n'
+        '      "application": "Ce que ça change concrètement pour le praticien en consultation, 2-3 lignes"\n'
         '    }\n'
         '  ],\n'
         '  "en_bref": [\n'
@@ -107,9 +105,10 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
         '      "titre": "Titre court",\n'
         '      "journal": "Journal",\n'
         '      "lien": "URL",\n'
-        '      "resume_court": "1-2 lignes"\n'
+        '      "resume_court": "2-3 lignes"\n'
         '    }\n'
-        '  ]\n'
+        '  ],\n'
+        '  "conclusion": "<p>Paragraphe de conclusion du numéro : synthèse des grands enseignements du mois, lien entre les thèmes, invitation à approfondir. 4-6 phrases en HTML.</p>"\n'
         "}\n\n"
         "Mets les articles les plus importants dans 'articles' (max 7), "
         "les autres dans 'en_bref' (max 3). Tout en français. JSON uniquement."
@@ -158,6 +157,17 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
     else:
         edito_conclusion_block = ""
 
+    # Section conclusion finale du numéro
+    conclusion_text = data.get("conclusion", "").strip()
+    if conclusion_text:
+        conclusion_section = f"""
+  <div class="conclusion">
+    <div class="conclusion-label">✍️ Conclusion du numéro</div>
+    {conclusion_text}
+  </div>"""
+    else:
+        conclusion_section = ""
+
     total = len(data.get("articles", [])) + len(en_bref_list)
 
     return (
@@ -170,4 +180,5 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
         .replace("{{ENCOURAGE_BLOCK}}", _ENCOURAGE_HTML)
         .replace("{{ARTICLES}}", articles_html)
         .replace("{{EN_BREF_SECTION}}", en_bref_section)
+        .replace("{{CONCLUSION_SECTION}}", conclusion_section)
     )
