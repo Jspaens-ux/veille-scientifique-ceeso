@@ -5,6 +5,7 @@ Claude fournit le contenu en JSON — Python assemble le HTML.
 import json
 import os
 from pathlib import Path
+from datetime import datetime
 import anthropic
 from src.utils.logger import get_logger
 
@@ -12,6 +13,19 @@ logger = get_logger(__name__)
 
 TEMPLATE_PATH = Path(__file__).parent.parent.parent / "templates" / "newsletter_template.html"
 PROMPTS_DIR = Path(__file__).parent.parent.parent / "prompts"
+
+FRENCH_MONTHS = {
+    1: "Janvier", 2: "Février", 3: "Mars", 4: "Avril",
+    5: "Mai", 6: "Juin", 7: "Juillet", 8: "Août",
+    9: "Septembre", 10: "Octobre", 11: "Novembre", 12: "Décembre",
+}
+
+
+def get_french_month_label(dt: datetime | None = None) -> str:
+    """Retourne le label du mois en français : ex. 'Mai 2026'."""
+    if dt is None:
+        dt = datetime.now()
+    return f"{FRENCH_MONTHS[dt.month]} {dt.year}"
 
 
 def _render_article(art: dict, index: int) -> str:
@@ -42,6 +56,12 @@ def _render_en_bref(art: dict) -> str:
     </div>"""
 
 
+_ENCOURAGE_HTML = """
+  <div class="encourage-block">
+    <p>📖 <strong>Notre conseil :</strong> Les synthèses présentées ici sont un point de départ — rien ne remplace la lecture complète de l'article original pour se forger un avis critique éclairé. Prenez le temps de consulter les études qui vous interpellent !</p>
+  </div>"""
+
+
 def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
     """
     Génère la newsletter HTML complète.
@@ -65,18 +85,21 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
     user_message = (
         f"Mois : {month_label}\n\n"
         f"Articles sélectionnés ({len(selected_articles)}) :\n\n{articles_block}\n\n"
-        "Génère le contenu de la newsletter en JSON UNIQUEMENT, sans texte avant ou après :\n"
+        "Génère le contenu de la newsletter en JSON UNIQUEMENT.\n"
+        "CONTRAINTE CRITIQUE : respecte les limites de longueur du prompt système.\n"
+        "Réponds avec ce JSON exact (sans texte avant ou après) :\n"
         "{\n"
-        '  "newsletter_titre": "Titre accrocheur pour ce mois (ex: Mai 2026 — Les avancées en thérapie manuelle)",\n'
-        '  "edito": "<p>Texte édito 3-4 phrases en HTML (balises <p> uniquement)</p>",\n'
+        '  "newsletter_titre": "Titre accrocheur pour ce mois en français",\n'
+        '  "edito": "<p>3 phrases max de contexte du mois.</p>",\n'
+        '  "conclusion_edito": "2 phrases max de conclusion dynamique. Sans balise HTML.",\n'
         '  "articles": [\n'
         '    {\n'
         '      "titre": "Titre article",\n'
         '      "journal": "Nom du journal",\n'
         '      "lien": "URL ou DOI",\n'
-        '      "synthese": "Synthèse accessible 3-4 lignes",\n'
-        '      "a_retenir": ["Point clé 1", "Point clé 2"],\n'
-        '      "application": "Application pratique pour enseignants/cliniciens"\n'
+        '      "synthese": "Synthèse accessible 3 lignes max",\n'
+        '      "a_retenir": ["Point clé 1 (10 mots max)", "Point clé 2 (10 mots max)"],\n'
+        '      "application": "Ce que ça change pour le praticien en 2 lignes max"\n'
         '    }\n'
         '  ],\n'
         '  "en_bref": [\n'
@@ -89,7 +112,7 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
         '  ]\n'
         "}\n\n"
         "Mets les articles les plus importants dans 'articles' (max 7), "
-        "les autres dans 'en_bref' (max 3). Réponds en JSON uniquement."
+        "les autres dans 'en_bref' (max 3). Tout en français. JSON uniquement."
     )
 
     logger.info(f"Generating newsletter content for {month_label} ({len(selected_articles)} articles)")
@@ -128,6 +151,13 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
     else:
         en_bref_section = ""
 
+    # Bloc conclusion de l'édito
+    conclusion_edito = data.get("conclusion_edito", "").strip()
+    if conclusion_edito:
+        edito_conclusion_block = f'<div class="edito-conclusion">💡 {conclusion_edito}</div>'
+    else:
+        edito_conclusion_block = ""
+
     total = len(data.get("articles", [])) + len(en_bref_list)
 
     return (
@@ -136,6 +166,8 @@ def generate_newsletter(selected_articles: list[dict], month_label: str) -> str:
         .replace("{{NEWSLETTER_TITRE}}", data.get("newsletter_titre", f"Newsletter CEESO — {month_label}"))
         .replace("{{COUNT_ARTICLES}}", str(total))
         .replace("{{EDITO}}", data.get("edito", ""))
+        .replace("{{EDITO_CONCLUSION_BLOCK}}", edito_conclusion_block)
+        .replace("{{ENCOURAGE_BLOCK}}", _ENCOURAGE_HTML)
         .replace("{{ARTICLES}}", articles_html)
         .replace("{{EN_BREF_SECTION}}", en_bref_section)
     )

@@ -48,6 +48,13 @@
   .application { font-size: 12px; color: #666; font-style: italic; border-top: 1px solid #eee; padding-top: 10px; }
   .application strong { color: #1a3a5c; font-style: normal; }
 
+  /* ENCOURAGE BLOCK */
+  .encourage-block { margin: 0 40px 28px; background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 16px 20px; }
+  .encourage-block p { font-size: 13px; line-height: 1.7; color: #5a4000; margin: 0; }
+
+  /* EDITO CONCLUSION */
+  .edito-conclusion { margin-top: 12px; padding-top: 12px; border-top: 1px solid #d0dce8; font-size: 13px; color: #1a3a5c; font-style: italic; line-height: 1.7; }
+
   /* EN BREF */
   .en-bref-card { border-left: 3px solid #4a90d9; padding: 10px 16px; margin-bottom: 14px; background: #f8fafc; border-radius: 0 6px 6px 0; }
   .en-bref-card .article-title { font-size: 13px; margin-bottom: 4px; }
@@ -88,7 +95,11 @@
   <div class="edito">
     <div class="edito-label">Édito du mois</div>
     {{EDITO}}
+    {{EDITO_CONCLUSION_BLOCK}}
   </div>
+
+  <!-- ENCOURAGEMENT -->
+  {{ENCOURAGE_BLOCK}}
 
   <!-- ARTICLES -->
   <div class="section">

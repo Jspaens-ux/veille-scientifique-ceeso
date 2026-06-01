@@ -12,14 +12,12 @@ import sys
 import json
 import os
 from pathlib import Path
-from datetime import datetime
-
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent / ".env")
 
-from src.report.newsletter_generator import generate_newsletter
+from src.report.newsletter_generator import generate_newsletter, get_french_month_label
 from src.delivery.gmail import send_email
 from src.delivery.telegram import (
     send_message,
@@ -110,7 +108,7 @@ def main():
 
     # 4. Générer la newsletter
     logger.info("Étape 3/4 : Génération de la newsletter")
-    month_label = datetime.now().strftime("%B %Y")
+    month_label = get_french_month_label()
     html_newsletter = generate_newsletter(selected, month_label)
 
     if not html_newsletter:
