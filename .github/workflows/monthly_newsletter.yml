@@ -62,9 +62,11 @@ jobs:
             ceeso-cache-
 
       - name: Restaurer le token Gmail
+        env:
+          GMAIL_TOKEN_JSON: ${{ secrets.GMAIL_TOKEN_JSON }}
         run: |
           mkdir -p config
-          echo '${{ secrets.GMAIL_TOKEN_JSON }}' > config/gmail_token.json
+          printf '%s' "$GMAIL_TOKEN_JSON" > config/gmail_token.json
 
       - name: Exécution de la newsletter mensuelle
         env:
