@@ -1,5 +1,8 @@
 import base64
 import os
+import re
+import unicodedata
+from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
@@ -39,15 +42,62 @@ def _get_service():
     return build("gmail", "v1", credentials=creds)
 
 
-def send_email(subject: str, html_body: str, to: str | None = None) -> bool:
+def nom_fichier_newsletter(month_label: str) -> str:
+    """
+    Nom du fichier joint, par exemple « Newsletter-CEESO-Aout-2026.html ».
+
+    Les accents sont retirés : certains clients mail les transforment en
+    caractères illisibles au téléchargement.
+    """
+    sans_accents = (
+        unicodedata.normalize("NFKD", month_label)
+        .encode("ascii", "ignore")
+        .decode("ascii")
+    )
+    propre = re.sub(r"[^A-Za-z0-9]+", "-", sans_accents).strip("-")
+    return f"Newsletter-CEESO-{propre}.html"
+
+
+def send_email(
+    subject: str,
+    html_body: str,
+    to: str | None = None,
+    attachment_name: str | None = None,
+) -> bool:
+    """
+    Envoie la newsletter en HTML.
+
+    attachment_name : si renseigné, le même HTML est joint sous ce nom, en
+    fichier téléchargeable. Utile pour archiver le numéro, le transférer, ou
+    le consulter en entier lorsque la messagerie tronque les messages longs.
+    """
     recipient = to or os.environ["GMAIL_RECIPIENT"]
     sender = os.environ.get("GMAIL_SENDER", recipient)
 
-    msg = MIMEMultipart("alternative")
+    corps = MIMEMultipart("alternative")
+    corps.attach(MIMEText(html_body, "html", "utf-8"))
+
+    if attachment_name:
+        # multipart/mixed est nécessaire dès qu'une pièce jointe accompagne
+        # le corps : le corps devient une partie parmi les autres.
+        msg = MIMEMultipart("mixed")
+        msg.attach(corps)
+
+        piece = MIMEApplication(html_body.encode("utf-8"), _subtype="octet-stream")
+        piece.add_header(
+            "Content-Disposition", "attachment", filename=attachment_name
+        )
+        msg.attach(piece)
+        logger.info(
+            f"Piece jointe ajoutee : {attachment_name} "
+            f"({len(html_body.encode('utf-8'))/1024:.0f} Ko)"
+        )
+    else:
+        msg = corps
+
     msg["Subject"] = subject
     msg["From"] = sender
     msg["To"] = recipient
-    msg.attach(MIMEText(html_body, "html", "utf-8"))
 
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
 

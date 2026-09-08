@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent / ".env")
 
 from src.report.newsletter_generator import generate_newsletter, get_french_month_label
-from src.delivery.gmail import send_email
+from src.delivery.gmail import send_email, nom_fichier_newsletter
 from src.delivery.telegram import (
     send_message,
     send_newsletter_prompt,
@@ -123,7 +123,13 @@ def main():
     # 5. Envoyer par email
     logger.info("Étape 4/4 : Envoi de la newsletter par email")
     subject = f"Newsletter scientifique CEESO — {month_label}"
-    email_ok = send_email(subject=subject, html_body=html_newsletter)
+    email_ok = send_email(
+        subject=subject,
+        html_body=html_newsletter,
+        # Le numéro est aussi joint en fichier téléchargeable, pour archivage
+        # et pour pallier la troncature des messages longs par Gmail.
+        attachment_name=nom_fichier_newsletter(month_label),
+    )
 
     if email_ok:
         logger.info("Newsletter envoyée avec succès")
