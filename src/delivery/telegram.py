@@ -97,21 +97,24 @@ def wait_for_reply(timeout_seconds: int = 3600) -> str | None:
 
 def parse_article_selection(reply: str, total: int) -> list[int]:
     """
-    Parse la réponse de l'utilisateur pour extraire les indices d'articles sélectionnés.
-    Retourne une liste d'indices (base 1).
+    Extrait les indices d'articles choisis par l'utilisateur (base 1).
+
+    Retourne TOUS les indices valides, sans les tronquer : c'est à l'appelant
+    d'appliquer une limite et d'en informer l'utilisateur. Une troncature
+    silencieuse ici écartait des articles explicitement demandés.
     """
     reply = reply.strip().lower()
 
     if reply in ("tous", "all", "tout"):
-        return list(range(1, min(total, 10) + 1))
+        return list(range(1, total + 1))
 
     indices = []
     for part in reply.replace(",", " ").split():
         try:
             n = int(part)
-            if 1 <= n <= total:
+            if 1 <= n <= total and n not in indices:
                 indices.append(n)
         except ValueError:
             pass
 
-    return indices[:10]
+    return indices

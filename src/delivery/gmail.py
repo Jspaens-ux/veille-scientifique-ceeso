@@ -17,6 +17,15 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+
+# Dernière erreur d'envoi, pour distinguer une panne de jeton d'un autre échec
+# et afficher le mode d'emploi correspondant.
+_DERNIERE_ERREUR = ""
+
+
+def derniere_erreur_est_token_expire() -> bool:
+    """Vrai si le dernier échec vient d'un jeton OAuth expiré ou révoqué."""
+    return "invalid_grant" in _DERNIERE_ERREUR
 TOKEN_PATH = Path("config/gmail_token.json")
 CREDENTIALS_PATH = Path("config/gmail_credentials.json")
 
@@ -109,5 +118,16 @@ def send_email(
         logger.info(f"Email sent to {recipient}: {subject}")
         return True
     except Exception as e:
-        logger.error(f"Gmail send error: {e}")
+        global _DERNIERE_ERREUR
+        _DERNIERE_ERREUR = str(e)
+        if "invalid_grant" in _DERNIERE_ERREUR:
+            logger.error(
+                f"Gmail send error: {e}\n"
+                "Le jeton de rafraîchissement a expiré. Cela se produit tous les "
+                "7 jours tant que l'application OAuth reste en mode « Test » dans "
+                "Google Cloud Console. Publier l'application en « Production » "
+                "supprime cette expiration."
+            )
+        else:
+            logger.error(f"Gmail send error: {e}")
         return False

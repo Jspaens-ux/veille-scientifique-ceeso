@@ -31,6 +31,10 @@ logger = get_logger("newsletter")
 
 CACHE_PATH = Path("cache/monthly_articles.json")
 
+# Nombre maximal de fiches rendues dans la newsletter : 7 articles détaillés
+# plus 3 en bref, conformément au gabarit de rédaction.
+MAX_ARTICLES = 10
+
 
 def load_monthly_articles() -> list[dict]:
     if not CACHE_PATH.exists():
@@ -97,14 +101,27 @@ def main():
 
     if reply:
         indices = parse_article_selection(reply, len(articles))
+        # La newsletter rend au maximum MAX_ARTICLES fiches. Au-delà, on
+        # prévient explicitement plutôt que d'écarter en silence des articles
+        # que l'utilisateur a nommément demandés.
+        if len(indices) > MAX_ARTICLES:
+            ecartes = indices[MAX_ARTICLES:]
+            indices = indices[:MAX_ARTICLES]
+            logger.warning(f"Sélection tronquée à {MAX_ARTICLES} — écartés : {ecartes}")
+            send_message(
+                f"⚠️ Tu as sélectionné {len(ecartes) + MAX_ARTICLES} articles, "
+                f"or la newsletter en accueille *{MAX_ARTICLES}* au maximum.\n"
+                f"Les numéros *{', '.join(str(n) for n in ecartes)}* n'ont pas été retenus."
+            )
         selected = [articles[i - 1] for i in indices if 0 < i <= len(articles)]
         logger.info(f"Utilisateur a sélectionné {len(selected)} articles : {indices}")
     else:
         # Timeout — on prend automatiquement les 10 meilleurs
         logger.warning("Timeout Telegram — sélection automatique des 10 premiers articles")
-        selected = articles[:10]
+        selected = articles[:MAX_ARTICLES]
         send_message(
-            "⏰ Pas de réponse reçue. La newsletter sera générée automatiquement avec les 10 premiers articles."
+            f"⏰ Pas de réponse reçue. La newsletter sera générée automatiquement "
+            f"avec les {MAX_ARTICLES} premiers articles."
         )
 
     if not selected:
@@ -140,7 +157,22 @@ def main():
         logger.info("Cache mensuel réinitialisé pour le mois prochain")
     else:
         logger.error("Échec de l'envoi de la newsletter — cache mensuel conservé pour retry")
-        send_message("❌ Erreur lors de l'envoi de la newsletter. Le cache est conservé — relance le workflow pour réessayer.")
+        from src.delivery.gmail import derniere_erreur_est_token_expire
+        if derniere_erreur_est_token_expire():
+            send_message(
+                "❌ *Newsletter générée mais NON envoyée*\n"
+                "Le token Gmail a expiré (`invalid_grant`).\n\n"
+                "👉 En local : `rm config/gmail_token.json` puis "
+                "`python3 scripts/setup_gmail.py`, et recopier le contenu du "
+                "fichier dans le secret GitHub `GMAIL_TOKEN_JSON`.\n\n"
+                "Le cache est conservé : relance ensuite le workflow, la "
+                "sélection sera à refaire mais les articles sont gardés."
+            )
+        else:
+            send_message(
+                "❌ Erreur lors de l'envoi de la newsletter. Le cache est "
+                "conservé — relance le workflow pour réessayer."
+            )
 
     logger.info("=== Newsletter mensuelle terminée ===")
 
