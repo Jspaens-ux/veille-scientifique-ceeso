@@ -26,8 +26,46 @@ _DERNIERE_ERREUR = ""
 def derniere_erreur_est_token_expire() -> bool:
     """Vrai si le dernier échec vient d'un jeton OAuth expiré ou révoqué."""
     return "invalid_grant" in _DERNIERE_ERREUR
+
+
 TOKEN_PATH = Path("config/gmail_token.json")
 CREDENTIALS_PATH = Path("config/gmail_credentials.json")
+
+
+def _smtp_configure() -> bool:
+    """Vrai si un envoi SMTP est configuré (mot de passe d'application Gmail)."""
+    return bool(os.environ.get("SMTP_PASSWORD") and os.environ.get("SMTP_USER"))
+
+
+def _envoyer_smtp(msg, sender: str, recipient: str) -> bool:
+    """
+    Envoi via SMTP authentifié par mot de passe d'application.
+
+    Préféré à l'API Gmail quand il est configuré : un mot de passe
+    d'application n'expire pas, là où le jeton OAuth du scope restreint
+    gmail.send a été révoqué à plusieurs reprises, bloquant l'envoi du mois.
+    """
+    import smtplib
+
+    host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+    port = int(os.environ.get("SMTP_PORT", "587"))
+    user = os.environ["SMTP_USER"]
+    password = os.environ["SMTP_PASSWORD"]
+
+    try:
+        with smtplib.SMTP(host, port, timeout=30) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(user, password)
+            server.sendmail(sender, recipient, msg.as_bytes())
+        logger.info(f"Email sent via SMTP to {recipient}")
+        return True
+    except Exception as e:
+        global _DERNIERE_ERREUR
+        _DERNIERE_ERREUR = str(e)
+        logger.error(f"SMTP send error: {e}")
+        return False
 
 
 def _get_service():
@@ -107,6 +145,12 @@ def send_email(
     msg["Subject"] = subject
     msg["From"] = sender
     msg["To"] = recipient
+
+    # SMTP prioritaire dès qu'il est configuré : un mot de passe d'application
+    # n'expire pas. L'API Gmail reste utilisée tant que SMTP ne l'est pas,
+    # pour ne rien casser.
+    if _smtp_configure():
+        return _envoyer_smtp(msg, sender, recipient)
 
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
 
