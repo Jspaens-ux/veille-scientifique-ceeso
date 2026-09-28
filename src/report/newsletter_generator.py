@@ -22,10 +22,17 @@ FRENCH_MONTHS = {
 
 
 def get_french_month_label(dt: datetime | None = None) -> str:
-    """Retourne le label du mois en français : ex. 'Mai 2026'."""
+    """
+    Label du mois de PARUTION, en français : ex. « Octobre 2026 ».
+
+    La newsletter est produite le dernier vendredi du mois mais couvre le mois
+    suivant : un numéro généré fin septembre s'intitule « Octobre 2026 ».
+    """
     if dt is None:
         dt = datetime.now()
-    return f"{FRENCH_MONTHS[dt.month]} {dt.year}"
+    mois = dt.month % 12 + 1
+    annee = dt.year + (1 if dt.month == 12 else 0)
+    return f"{FRENCH_MONTHS[mois]} {annee}"
 
 
 def _render_article(art: dict, index: int) -> str:
