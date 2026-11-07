@@ -19,6 +19,7 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 
 from src.report.newsletter_generator import generate_newsletter, get_french_month_label
 from src.delivery.gmail import send_email, nom_fichier_newsletter
+from src.utils.historique import filtrer_nouveaux, enregistrer
 from src.delivery.telegram import (
     send_message,
     send_newsletter_prompt,
@@ -67,6 +68,23 @@ def main():
             "❌ *Newsletter CEESO — Erreur*\n\n"
             "Le cache mensuel est vide. Aucun article disponible.\n\n"
             "👉 Lance d'abord le workflow *'Repopuler Cache Mensuel'* sur GitHub Actions, puis relance la newsletter."
+        )
+        return
+
+    # 1 bis. Écarter ce qui est déjà paru. Le cache n'étant vidé qu'après un
+    # envoi réussi, un échec d'envoi faisait reproposer les mêmes articles.
+    articles, deja_vus = filtrer_nouveaux(articles)
+    if deja_vus:
+        send_message(
+            f"ℹ️ {len(deja_vus)} article(s) déjà parus dans un numéro précédent "
+            f"ont été écartés. {len(articles)} restent disponibles."
+        )
+    if not articles:
+        logger.error("Tous les articles du cache ont déjà été publiés.")
+        send_message(
+            "❌ *Newsletter CEESO — Erreur*\n\n"
+            "Tous les articles du cache ont déjà paru dans un numéro précédent.\n\n"
+            "👉 Lance le workflow *'Repopuler Cache Mensuel'* pour en collecter de nouveaux."
         )
         return
 
@@ -151,6 +169,9 @@ def main():
     if email_ok:
         logger.info("Newsletter envoyée avec succès")
         send_message(f"✅ Newsletter *{month_label}* envoyée par email.")
+        # Historique enregistré seulement maintenant : un numéro qui n'est
+        # jamais parti ne doit pas condamner ses articles.
+        enregistrer(selected, month_label)
         # Réinitialiser le cache UNIQUEMENT après envoi réussi
         from scripts.save_monthly_cache import reset_monthly_cache
         reset_monthly_cache()
