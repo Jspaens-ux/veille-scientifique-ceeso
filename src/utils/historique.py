@@ -5,8 +5,9 @@ Le cache mensuel n'est vidé qu'après un envoi réussi : si l'envoi échoue, le
 mêmes articles sont proposés le mois suivant. Cet historique ferme la brèche
 indépendamment du sort du cache.
 
-Il est conservé dans cache/articles_publies.json, restauré et sauvegardé par
-le cache GitHub Actions au même titre que les articles du mois.
+Il est versionné dans data/articles_publies.json plutôt que placé dans cache/ :
+les caches GitHub Actions sont supprimés après sept jours sans usage, or la
+newsletter est mensuelle. L'historique y serait perdu entre deux numéros.
 """
 import json
 import re
@@ -16,7 +17,7 @@ from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-HISTORIQUE_PATH = Path("cache/articles_publies.json")
+HISTORIQUE_PATH = Path("data/articles_publies.json")
 
 # Au-delà, les entrées les plus anciennes sont oubliées : un article vieux de
 # deux ans peut légitimement reparaître, et le fichier n'enfle pas sans fin.
