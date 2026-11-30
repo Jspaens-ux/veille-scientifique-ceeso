@@ -73,6 +73,10 @@ jobs:
       - name: Exécution de la newsletter mensuelle
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Necessaires si le cache mensuel a disparu : la newsletter le
+          # reconstitue alors elle-meme au lieu d'echouer.
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+          CROSSREF_EMAIL: ${{ secrets.CROSSREF_EMAIL }}
           GMAIL_RECIPIENT: ${{ secrets.GMAIL_RECIPIENT }}
           GMAIL_SENDER: ${{ secrets.GMAIL_SENDER }}
           # Si ces secrets sont definis, l'envoi passe par SMTP avec un mot de

@@ -38,11 +38,40 @@ MAX_ARTICLES = 10
 
 
 def load_monthly_articles() -> list[dict]:
+    """
+    Articles du mois, reconstitués à la volée si le cache a disparu.
+
+    Le cache vit dans le cache GitHub Actions, que GitHub supprime après sept
+    jours sans usage et qu'un changement de visibilité du dépôt efface. À une
+    cadence mensuelle, il manque donc souvent — et la newsletter échouait en
+    demandant de lancer un autre workflow à la main.
+    """
+    if CACHE_PATH.exists():
+        data = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        if data:
+            logger.info(f"Chargé {len(data)} articles depuis le cache mensuel")
+            return data
+        logger.warning("Cache mensuel présent mais vide.")
+    else:
+        logger.warning(f"Cache introuvable : {CACHE_PATH}")
+
+    logger.info("Reconstitution du cache mensuel (fenêtre 30 jours)…")
+    send_message(
+        "🔄 Cache mensuel absent — reconstitution en cours.\n"
+        "La recherche prend quelques minutes, la sélection suivra."
+    )
+    try:
+        from scripts.repopulate_cache import main as repopuler
+        repopuler()
+    except Exception as e:
+        logger.error(f"Échec de la reconstitution du cache : {e}")
+        return []
+
     if not CACHE_PATH.exists():
-        logger.error(f"Cache introuvable : {CACHE_PATH}")
+        logger.error("Reconstitution terminée mais le cache reste absent.")
         return []
     data = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
-    logger.info(f"Chargé {len(data)} articles depuis le cache mensuel")
+    logger.info(f"Cache reconstitué : {len(data)} articles")
     return data
 
 
@@ -66,8 +95,10 @@ def main():
         logger.error("Aucun article disponible pour la newsletter. Arrêt.")
         send_message(
             "❌ *Newsletter CEESO — Erreur*\n\n"
-            "Le cache mensuel est vide. Aucun article disponible.\n\n"
-            "👉 Lance d'abord le workflow *'Repopuler Cache Mensuel'* sur GitHub Actions, puis relance la newsletter."
+            "Aucun article disponible, et la reconstitution automatique du "
+            "cache a échoué.\n\n"
+            "👉 Vérifie les secrets `ANTHROPIC_API_KEY`, `NCBI_API_KEY` et "
+            "`CROSSREF_EMAIL`, puis consulte les logs du run."
         )
         return
 
